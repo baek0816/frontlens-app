@@ -8,7 +8,12 @@ import secrets
 
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
+try:
+    import plotly.graph_objects as go
+    HAS_PLOTLY = True
+except ImportError:                 # 브라우저 안 버전(Claude 페이지): plotly.js로 직접 그림
+    from src import minifig as go
+    HAS_PLOTLY = False
 import streamlit as st
 
 from src import blind_comparison as bc
@@ -32,12 +37,16 @@ PAGES = ["홈", "후보 탐색", "지명 미션", "블라인드 비교", "팀 �
 P_HOME, P_SCOUT, P_MISSION, P_BLIND, P_TEAM, P_REL = PAGES
 
 
-def show(fig: go.Figure) -> None:
-    fig.update_layout(template="plotly_white", font=dict(family="Pretendard, Noto Sans KR, sans-serif", color=INK),
+def show(fig) -> None:
+    fig.update_layout(template="plotly_white", font=dict(family="Noto Sans KR, sans-serif", color=INK),
                       hoverlabel=dict(bgcolor="white"), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#ffffff",
                       title_font=dict(size=16, color=ui.G900))
-    if not fig.layout.margin.l:
+    m = fig.layout.margin
+    if m is None or not m.l:
         fig.update_layout(margin=dict(l=10, r=10, t=44, b=10))
+    if not HAS_PLOTLY:
+        go.render(fig)
+        return
     try:
         st.plotly_chart(fig, width="stretch")
     except TypeError:  # 예전 Streamlit
