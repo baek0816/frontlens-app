@@ -48,9 +48,9 @@ def show(fig) -> None:
         go.render(fig)
         return
     try:
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)    # 앱 테마와 상관없이 같은 색
     except TypeError:  # 예전 Streamlit
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, theme=None)
 
 
 def table(df: pd.DataFrame, **kw) -> None:
@@ -80,13 +80,26 @@ def get_data():
         return None, None, str(e)
 
 
-# ---------------------------------------------------------------- 상단 내비
+# ---------------------------------------------------------------- 상단 띠 + 내비
+QUERY_PAGES = {"scout": P_SCOUT, "mission": P_MISSION, "blind": P_BLIND, "team": P_TEAM, "rel": P_REL, "home": P_HOME}
+qp = st.query_params.get("p")                      # 맨 위 띠의 바로가기 링크(?p=mission 등)
+if qp in QUERY_PAGES:
+    st.session_state["page"] = QUERY_PAGES[qp]
+    del st.query_params["p"]
 if st.session_state.get("page") not in PAGES:
     st.session_state["page"] = P_HOME
-with st.container(key="fl-nav"):
-    n1, n2, n3 = st.columns([1.25, 5.2, 1.05], vertical_alignment="center")
+
+st.markdown(
+    '<div class="fl-util"><div class="in">'
+    '<span class="l">KBSA 2026 대학야구 · 시즌 합계 기록으로 보는 블라인드 스카우팅</span>'
+    '<span class="r"><a href="?p=mission" target="_self">지명 미션 ›</a>'
+    '<a href="?p=blind" target="_self">블라인드 비교 ›</a>'
+    '<a href="?p=rel" target="_self">기록 신뢰도 ›</a></span></div></div>', unsafe_allow_html=True)
+with st.container(key="bleed-nav"):
+    n1, n2, n3 = st.columns([1.15, 5.2, 0.9], vertical_alignment="center")
     n1.markdown(f'<div class="fl-logo">{ui.LOGO_SVG}FrontLens</div>', unsafe_allow_html=True)
-    n2.radio("메뉴", PAGES, key="page", horizontal=True, label_visibility="collapsed")
+    with n2.container(key="fl-nav"):
+        st.radio("메뉴", PAGES, key="page", horizontal=True, label_visibility="collapsed")
     with n3.popover("데이터", width="stretch"):
         st.markdown("**KBSA 2026 대학야구** · 시즌 합계 기록")
         st.caption("같은 열 구성의 CSV를 올리면 이 세션에서만 바뀝니다. 원본 파일은 그대로입니다.")
@@ -116,77 +129,111 @@ def anon(kind: str) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- 홈
-HERO_ART = f"""<svg viewBox="0 0 260 200" width="100%" style="max-height:210px" aria-hidden="true">
-<g fill="none" stroke="{ui.LIME}" stroke-opacity=".55" stroke-width="1.6">
-<path d="M130 182 L40 96 L130 14 L220 96 Z"/><path d="M130 182 L10 66 M130 182 L250 66" stroke-opacity=".25"/>
-<circle cx="130" cy="110" r="12"/></g>
-<g fill="{ui.LIME}"><rect x="124" y="176" width="12" height="12" transform="rotate(45 130 182)"/>
-<rect x="214" y="90" width="11" height="11" transform="rotate(45 220 96)" fill-opacity=".9"/>
-<rect x="124" y="8" width="11" height="11" transform="rotate(45 130 14)" fill-opacity=".9"/>
-<rect x="34" y="90" width="11" height="11" transform="rotate(45 40 96)" fill-opacity=".9"/></g>
-<g fill="#ffffff" fill-opacity=".85">
-<circle cx="88" cy="70" r="3"/><circle cx="104" cy="58" r="2.4"/><circle cx="160" cy="64" r="3.2"/><circle cx="176" cy="80" r="2.4"/>
-<circle cx="150" cy="44" r="2.2"/><circle cx="96" cy="122" r="2.6"/><circle cx="168" cy="126" r="2.8"/><circle cx="120" cy="88" r="2"/></g>
-<circle cx="168" cy="126" r="22" fill="none" stroke="#ffffff" stroke-width="3"/>
-<line x1="184" y1="142" x2="204" y2="162" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/></svg>"""
+HERO_ART = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="glow" cx="72%" cy="38%" r="60%"><stop offset="0" stop-color="#3f7a5c" stop-opacity=".9"/>
+<stop offset="1" stop-color="{ui.G900}" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#0d231b" stop-opacity="0"/>
+<stop offset="1" stop-color="#0d231b" stop-opacity=".85"/></linearGradient></defs>
+<rect width="1200" height="560" fill="{ui.G900}"/><rect width="1200" height="560" fill="url(#glow)"/>
+<g fill="none" stroke="{ui.LIME}" stroke-width="2.2" stroke-opacity=".55">
+<path d="M860 520 L640 300 L860 80 L1080 300 Z"/><path d="M860 520 L470 130 M860 520 L1250 130" stroke-opacity=".25"/>
+<path d="M600 120 Q860 -60 1120 120" stroke-opacity=".3"/><circle cx="860" cy="318" r="26" stroke-opacity=".45"/></g>
+<g fill="{ui.LIME}"><rect x="846" y="506" width="28" height="28" transform="rotate(45 860 520)"/>
+<rect x="1068" y="288" width="24" height="24" transform="rotate(45 1080 300)"/>
+<rect x="848" y="68" width="24" height="24" transform="rotate(45 860 80)"/>
+<rect x="628" y="288" width="24" height="24" transform="rotate(45 640 300)"/></g>
+<g fill="#ffffff" fill-opacity=".8"><circle cx="760" cy="200" r="5"/><circle cx="800" cy="170" r="4"/><circle cx="935" cy="185" r="6"/>
+<circle cx="980" cy="225" r="4"/><circle cx="905" cy="140" r="4"/><circle cx="745" cy="330" r="5"/><circle cx="960" cy="360" r="5"/>
+<circle cx="830" cy="250" r="3.5"/><circle cx="1010" cy="160" r="3.5"/><circle cx="700" cy="250" r="3.5"/></g>
+<circle cx="960" cy="360" r="58" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-width="7"/>
+<line x1="1003" y1="403" x2="1058" y2="458" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/>
+<rect width="1200" height="560" fill="url(#fade)"/></svg>"""
+
+TILE_ART = {
+    "scout": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><g fill="#c8e27a" fill-opacity=".85"><rect x="20" y="70" width="22" height="50" rx="4"/><rect x="56" y="40" width="22" height="80" rx="4"/><rect x="92" y="85" width="22" height="35" rx="4"/><rect x="128" y="20" width="22" height="100" rx="4"/><rect x="164" y="55" width="22" height="65" rx="4"/></g></svg>',
+    "mission": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><g fill="none" stroke="#c8e27a" stroke-width="3"><path d="M100 130 L40 70 L100 10 L160 70 Z"/></g><g fill="#c8e27a"><rect x="92" y="122" width="16" height="16" transform="rotate(45 100 130)"/><rect x="153" y="63" width="14" height="14" transform="rotate(45 160 70)"/><rect x="93" y="3" width="14" height="14" transform="rotate(45 100 10)"/><rect x="33" y="63" width="14" height="14" transform="rotate(45 40 70)"/></g></svg>',
+    "blind": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><g fill="none" stroke="#c8e27a" stroke-width="4" stroke-linecap="round"><path d="M30 70 Q100 10 170 70 Q100 130 30 70 Z"/><circle cx="100" cy="70" r="20"/><line x1="40" y1="120" x2="160" y2="20"/></g></svg>',
+    "team": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><g fill="#c8e27a"><rect x="20" y="30" width="16" height="90" rx="3"/><rect x="44" y="55" width="16" height="65" rx="3"/><rect x="68" y="72" width="16" height="48" rx="3"/></g><g fill="#c8e27a" fill-opacity=".35"><rect x="92" y="95" width="16" height="25" rx="3"/><rect x="116" y="100" width="16" height="20" rx="3"/><rect x="140" y="104" width="16" height="16" rx="3"/><rect x="164" y="110" width="16" height="10" rx="3"/></g></svg>',
+    "rel": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><path d="M10 70 Q60 20 190 62 L190 78 Q60 120 10 70 Z" fill="#c8e27a" fill-opacity=".18"/><g fill="#c8e27a"><circle cx="30" cy="30" r="4"/><circle cx="40" cy="115" r="4"/><circle cx="70" cy="50" r="4"/><circle cx="90" cy="95" r="4"/><circle cx="120" cy="64" r="5"/><circle cx="150" cy="74" r="5"/><circle cx="175" cy="68" r="5"/><circle cx="135" cy="80" r="4"/></g></svg>',
+}
+
+ICON = {
+    "era": '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="5" width="26" height="30" rx="3"/><path d="M13 13h14M13 19h14M13 25h8"/></svg>',
+    "ip": '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="20" r="14"/><path d="M20 10v10l7 4"/></svg>',
+    "ab": '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 30L30 8"/><circle cx="12" cy="12" r="4"/><circle cx="28" cy="28" r="4"/></svg>',
+    "id": '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="9" width="30" height="22" rx="3"/><circle cx="14" cy="19" r="4"/><path d="M9 27c1.5-3 8.5-3 10 0M23 16h8M23 21h8"/></svg>',
+}
+
+
+def section_head(eng: str, title: str, desc: str = "") -> None:
+    st.markdown(f'<div class="fl-sec"><div class="eng">{eng}</div><div class="ttl">{title}</div>'
+                + (f'<div class="dsc">{desc}</div>' if desc else "") + "</div>", unsafe_allow_html=True)
 
 
 def page_main():
-    with st.container(key="dark-hero"):
-        a, b = st.columns([1.7, 1], vertical_alignment="center")
-        with a:
-            st.markdown('<div class="fl-eyebrow">BASEBALL DATA LENS · 2026 SEASON</div>'
-                        '<div class="fl-title" style="font-size:2.6rem">블라인드 스카우팅.</div>'
-                        '<div class="fl-desc" style="font-size:1.05rem">이름과 소속을 가리고, 기록으로 선수를 발견하세요.<br>'
-                        'FrontLens는 선수를 자동으로 뽑거나 등급을 매기지 않습니다. 판단은 사람이, 근거는 기록이.</div>',
-                        unsafe_allow_html=True)
-            b1, b2, _ = st.columns([1, 1, 1.4])
-            b1.button("선수 탐색 시작", type="primary", on_click=go_to, args=(P_SCOUT,), width="stretch")
-            b2.button("지명 미션", on_click=go_to, args=(P_MISSION,), width="stretch")
-            st.markdown(f'<span class="fl-chip" style="background:transparent;border-color:#6f8d7c">⚾ 대학야구</span>'
-                        f'<span class="fl-chip" style="background:transparent;border-color:#6f8d7c">2026 시즌</span>'
-                        f'<span class="fl-chip" style="background:transparent;border-color:#6f8d7c">'
-                        f'선수 기록 {len(hitters) + len(pitchers):,}건</span>'
-                        f'<span class="fl-chip" style="background:transparent;border-color:#6f8d7c">'
-                        f'{teams["소속"].nunique()}개 대학</span>', unsafe_allow_html=True)
-        b.markdown(HERO_ART, unsafe_allow_html=True)
+    n_rec = len(hitters) + len(pitchers)
+    tile_bg = {"scout": "#1f4535, #173e32", "mission": "#285a43, #1b4433", "blind": "#173a2e, #0f2a20",
+               "team": "#2b5a45, #1f4535", "rel": "#1d4636, #12301f"}
+    st.markdown("<style>.st-key-bleed-hero{background-image:" + ui.svg_url(HERO_ART) + "}"
+                + "".join(f".st-key-tile-{k}{{background-image:{ui.svg_url(TILE_ART[k])},linear-gradient(150deg,{c})}}"
+                          for k, c in tile_bg.items()) + "</style>", unsafe_allow_html=True)
+    with st.container(key="bleed-hero"):
+        st.markdown('<div class="fl-hero-text"><div class="k">BASEBALL DATA LENS · 2026 SEASON</div>'
+                    '<div class="h1">이름을 지우면,<br>기록이 보입니다</div>'
+                    '<p>FrontLens는 2026 대학야구 기록으로 선수를 나란히 비교합니다. 자동 선발도, 등급도 없이.</p></div>',
+                    unsafe_allow_html=True)
+        c1, c2, _ = st.columns([1.05, 0.9, 3])
+        c1.button("선수 탐색 시작", key="hero_go1", type="primary", on_click=go_to, args=(P_SCOUT,))
+        c2.button("지명 미션", key="hero_go2", on_click=go_to, args=(P_MISSION,))
+        st.markdown('<div class="fl-dots"><i class="on"></i><i></i><i></i></div>', unsafe_allow_html=True)
 
-    st.write("")
-    c = st.columns(5)
-    years = sorted(set(hitters["연도"]) | set(pitchers["연도"]))
-    c[0].metric("타자", f"{len(hitters):,}명")
-    c[1].metric("투수", f"{len(pitchers):,}명")
-    c[2].metric("전체 기록", f"{len(hitters) + len(pitchers):,}건")
-    c[3].metric("대학", f"{teams['소속'].nunique()}개")
-    c[4].metric("시즌", ", ".join(map(str, years)))
-    st.caption("출처: KBSA(대한야구소프트볼협회) · 시즌 합계 기록 · 추가 데이터 수집 없음")
-
-    st.write("")
-    cards = [
-        (P_SCOUT, "SCOUTING BOARD", "후보 탐색", "포지션을 고르고 내가 중요하게 보는 기록에 가중치를 줘서 검토할 순서를 정합니다."),
-        (P_MISSION, "DRAFT ROOM", "지명 미션", "경기 상황 하나, 익명 후보 셋. 기록만 보고 지명한 뒤 정체를 확인합니다."),
-        (P_BLIND, "BLIND COMPARE", "블라인드 비교", "이름·소속을 가린 채 2~3명의 기록을 나란히 놓고, 마지막에 공개합니다."),
-        (P_TEAM, "TEAM CONTEXT", "팀 의존도", "한 대학의 타점이 몇몇 선수에게 몰려 있는지 봅니다."),
-        (P_REL, "SAMPLE CHECK", "기록 신뢰도", "좋은 기록이 충분한 타수·이닝에서 나왔는지 함께 봅니다."),
+    section_head("Explore", "무엇을 볼 수 있나요", "다섯 가지 화면으로, 이름이 아니라 기록에서 출발합니다.")
+    tiles = [
+        ("scout", P_SCOUT, "Scouting Board", "후보 탐색", "포지션과 가중치로 검토 순서 정하기"),
+        ("mission", P_MISSION, "Draft Room", "지명 미션", "상황 하나, 익명 후보 셋"),
+        ("blind", P_BLIND, "Blind Compare", "블라인드 비교", "이름을 가리고 2~3명 비교"),
+        ("team", P_TEAM, "Team Context", "팀 의존도", "타점이 몇 명에게 몰려 있나"),
+        ("rel", P_REL, "Sample Check", "기록 신뢰도", "충분한 타수·이닝에서 나온 기록인가"),
     ]
-    cols = st.columns(3) + st.columns(3)
-    for i, (col, (target, eb, title, desc)) in enumerate(zip(cols, cards)):
-        with col.container(key=f"card-home-{i}"):
-            st.markdown(f'<div class="fl-eyebrow">{eb}</div><h3 style="margin:.2rem 0 .3rem">{title}</h3>'
-                        f'<div class="fl-desc" style="min-height:3.2em">{desc}</div>', unsafe_allow_html=True)
-            st.button("열기 →", key=f"go_{title}", on_click=go_to, args=(target,), width="stretch")
-    with cols[5].container(key="tint-home-rules"):
-        st.markdown('<div class="fl-eyebrow">HOW TO READ</div><h3 style="margin:.2rem 0 .3rem">기록을 읽는 원칙</h3>'
-                    '<div style="font-size:.88rem;line-height:1.65">ERA·WHIP는 KBSA 원본 값 · 이닝 48.1 = 48⅓ · '
-                    '타수 0이면 타율 계산 불가 · 경기별 꾸준함 대신 <b>출전 기회(표본)</b>를 봅니다 · '
-                    '선수 구분은 이름+소속+연도</div>', unsafe_allow_html=True)
+    rows = [st.columns(3, gap="medium"), st.columns([2, 1], gap="medium")]
+    cols = rows[0] + rows[1]
+    for col, (k, target, eng, title, desc) in zip(cols, tiles):
+        with col.container(key=f"tile-{k}"):
+            st.markdown(f'<div class="fl-tile-text">'
+                        f'<div class="eng">{eng}</div><div class="ttl">{title}</div><div class="dsc">{desc}</div></div>',
+                        unsafe_allow_html=True)
+            st.button("바로가기 ↗", key=f"go_{k}", on_click=go_to, args=(target,))
+
+    section_head("Data", "2026 대학야구 기록", "KBSA(대한야구소프트볼협회) 시즌 합계 기록 · 추가 데이터 수집 없음")
+    st.markdown(
+        '<div class="fl-numbers">'
+        f'<div><span>Hitters</span><b>{len(hitters):,}<small>명</small></b><em>타자 · 17개 기록</em></div>'
+        f'<div><span>Pitchers</span><b>{len(pitchers):,}<small>명</small></b><em>투수 · 20개 기록</em></div>'
+        f'<div><span>Universities</span><b>{teams["소속"].nunique()}<small>개</small></b><em>대학</em></div>'
+        f'<div><span>Records</span><b>{n_rec:,}<small>건</small></b><em>2026 시즌</em></div></div>',
+        unsafe_allow_html=True)
+
+    with st.container(key="bleed-band"):
+        st.markdown('<div class="fl-band">Blind First<span>.</span></div>', unsafe_allow_html=True)
+    with st.container(key="bleed-message"):
+        st.markdown('<div class="fl-msg"><div class="h2">기록만 보고 먼저 고르고, 이름은 마지막에</div>'
+                    '<p>익명 후보 셋 중 한 명을 지명해 보세요. 정체를 공개했을 때, 내 판단이 무엇에 기댔는지 보입니다.</p></div>',
+                    unsafe_allow_html=True)
+        st.button("지명 미션 해 보기", key="band_go", on_click=go_to, args=(P_MISSION,))
+
+    section_head("How to read", "기록을 읽는 원칙")
+    rules = [("era", "ERA·WHIP", "KBSA 원본 값 사용"), ("ip", "이닝 48.1", "= 48⅓이닝 (아웃 145)"),
+             ("ab", "타수 0", "타율은 계산 불가"), ("id", "선수 구분", "이름 + 소속 + 연도")]
+    st.markdown('<div class="fl-icons">' + "".join(
+        f'<div><i>{ICON[k]}</i><b>{t}</b><span>{d}</span></div>' for k, t, d in rules) + "</div>",
+        unsafe_allow_html=True)
 
     notes = data_quality_notes(hitters, pitchers)
     if notes:
-        st.write("")
-        with st.expander(f"원본 데이터 점검 결과 ({len(notes)}건) — 고치지 않고 알려 드립니다"):
-            for n in notes:
-                st.markdown(f"- {n}")
+        st.markdown('<div class="fl-list"><div class="hd"><div class="h3">원본 데이터 점검</div><span>고치지 않고 알려 드립니다</span></div>'
+                    + "".join(f'<div class="row"><span class="n">{i:02d}</span><p>{ui.esc(n.split(": ", 1)[-1])}</p>'
+                              f'<span class="t">{ui.esc(n.split(":", 1)[0])}</span></div>'
+                              for i, n in enumerate(notes, 1)) + "</div>", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- ② 팀 의존도
@@ -847,3 +894,9 @@ def page_mission():
 
 {P_HOME: page_main, P_SCOUT: page_scout, P_MISSION: page_mission, P_BLIND: page_blind,
  P_TEAM: page_team, P_REL: page_reliability}[page]()
+
+st.markdown(
+    f'<div class="fl-foot"><div class="in"><div class="fl-logo" style="color:#fff">{ui.LOGO_SVG}FrontLens</div>'
+    '<p>데이터 · KBSA(대한야구소프트볼협회) 2026 대학야구 시즌 합계 기록 (타자 795명 · 투수 481명 · 50개 대학)</p>'
+    '<p>선수를 자동으로 선발하거나 등급을 매기지 않습니다. 비교와 판단을 돕는 발표용 프로젝트입니다.</p></div></div>',
+    unsafe_allow_html=True)
